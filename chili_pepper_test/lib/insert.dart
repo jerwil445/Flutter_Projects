@@ -3,6 +3,7 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:tflite_v2/tflite_v2.dart';
 import 'package:camera/camera.dart';
+import 'package:convex_bottom_bar/convex_bottom_bar.dart';
 import 'dart:io';
 import 'dart:math';
 
@@ -257,22 +258,66 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Chili Pepper Classifier")),
+      appBar: AppBar(
+        title: Text("Chili Pepper Classifier"),
+        backgroundColor: Colors.green,
+      ),
+      drawer: Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            DrawerHeader(
+              decoration: BoxDecoration(color: Colors.green),
+              child: UserAccountsDrawerHeader(
+                decoration: BoxDecoration(color: Colors.green),
+                accountName: Text(
+                  "Chili Pepper Classifier",
+                  style: TextStyle(fontSize: 18),
+                ),
+                accountEmail: Text("classifier@example.com"),
+                currentAccountPictureSize: Size.square(50),
+                // CircleAvatar
+              ), // UserAccountDrawerHeader
+            ), // DrawerHeader
+            ListTile(
+              leading: const Icon(Icons.bar_chart),
+              title: const Text('Accurate Result'),
+              onTap: () {
+                Navigator.pop(context);
+                // Navigate to the accurate result page
+                Navigator.pushNamed(context, '/accurate-result');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.show_chart),
+              title: const Text('Graph'),
+              onTap: () {
+                Navigator.pop(context);
+                // Navigate to the graph page
+                Navigator.pushNamed(context, '/graph');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.category),
+              title: const Text('Chili pepper classes'),
+              onTap: () {
+                Navigator.pop(context);
+                // Navigate to the chili pepper classes page
+                Navigator.pushNamed(context, '/chili-pepper-classes');
+              },
+            ),
+          ],
+        ),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text(
-              'Select an image of a chili pepper to classify',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: 10),
-            // Camera preview or image display
             Container(
-              height: 250,
-              width: 250,
+              height: 355,
+              width: 300,
               decoration: BoxDecoration(
                 border: Border.all(color: Colors.grey, width: 2),
                 borderRadius: BorderRadius.circular(10),
@@ -348,47 +393,49 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
               ),
-            SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ElevatedButton(
-                  onPressed: _toggleCamera,
-                  style: ElevatedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-                    textStyle: TextStyle(fontSize: 16),
-                  ),
-                  child: Text(_isCameraActive ? "Close Camera" : "Open Camera"),
-                ),
-                SizedBox(width: 20),
-                if (_isCameraActive)
-                  ElevatedButton(
-                    onPressed: _captureImage,
-                    style: ElevatedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 15,
-                      ),
-                      textStyle: TextStyle(fontSize: 16),
-                    ),
-                    child: Text("Capture"),
-                  )
-                else
-                  ElevatedButton(
-                    onPressed: _pickImage,
-                    style: ElevatedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 15,
-                      ),
-                      textStyle: TextStyle(fontSize: 16),
-                    ),
-                    child: Text("Pick Image"),
-                  ),
-              ],
-            ),
           ],
         ),
+      ),
+      bottomNavigationBar: ConvexAppBar(
+        style: TabStyle.react,
+        backgroundColor: const Color.fromARGB(255, 14, 179, 28),
+        items: [
+          TabItem(icon: Icons.image, title: 'Gallery'),
+          TabItem(
+            icon: _isCameraActive ? Icons.camera : Icons.camera_alt,
+            title: _isCameraActive ? 'Capture' : 'Camera',
+          ),
+          TabItem(icon: Icons.person, title: 'Profile'),
+        ],
+        initialActiveIndex: 1,
+        onTap: (int i) {
+          switch (i) {
+            case 0: // Gallery
+              // Close camera if active
+              if (_isCameraActive) {
+                _toggleCamera();
+              }
+              _pickImage();
+              break;
+            case 1: // Camera
+              if (_isCameraActive) {
+                _captureImage();
+              } else {
+                _toggleCamera();
+              }
+              break;
+            case 2: // Profile
+              // Close camera if active
+              if (_isCameraActive) {
+                _toggleCamera();
+              }
+              // You can add profile functionality here
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Profile feature coming soon!')),
+              );
+              break;
+          }
+        },
       ),
     );
   }
