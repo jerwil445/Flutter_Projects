@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'dart:math' as math;
+import 'package:google_fonts/google_fonts.dart';
 
 class GraphPage extends StatefulWidget {
   @override
@@ -42,19 +43,8 @@ class _GraphPageState extends State<GraphPage> {
       }).toList();
     } catch (e) {
       print("Error loading labels: $e");
-      // Fallback labels
-      _labels = [
-        'Jalapeño',
-        'Habanero',
-        'Cayenne',
-        'Serrano',
-        'Ghost Pepper',
-        'Carolina Reaper',
-        'Thai Chili',
-        'Poblano',
-        'Anaheim',
-        'Bird\'s Eye Chili',
-      ];
+      // Empty list instead of fallback labels
+      _labels = [];
     }
   }
 
@@ -105,12 +95,8 @@ class _GraphPageState extends State<GraphPage> {
   void _calculateClassFrequency() {
     Map<String, int> frequency = {};
 
-    // Initialize all classes with zero count
-    for (var label in _labels) {
-      frequency[label] = 0;
-    }
-
-    // Count occurrences of each class
+    // Only count occurrences of each class that actually appear in predictions
+    // Don't initialize with zero counts from labels
     for (var prediction in _predictions) {
       String className = prediction['className'];
       // Handle both numeric prefixes and plain names
@@ -124,8 +110,7 @@ class _GraphPageState extends State<GraphPage> {
       frequency[className] = (frequency[className] ?? 0) + 1;
     }
 
-    // Remove any classes with zero counts to avoid duplicate labels
-    frequency.removeWhere((key, value) => value == 0);
+    // No need to remove zero counts since we never added them
 
     setState(() {
       _classFrequency = frequency;
@@ -135,15 +120,10 @@ class _GraphPageState extends State<GraphPage> {
   List<FlSpot> _generateSpots() {
     List<FlSpot> spots = [];
     int index = 0;
-    List<String> addedLabels = [];
 
     _classFrequency.forEach((className, count) {
-      // Only add unique labels
-      if (!addedLabels.contains(className)) {
-        spots.add(FlSpot(index.toDouble(), count.toDouble()));
-        addedLabels.add(className);
-        index++;
-      }
+      spots.add(FlSpot(index.toDouble(), count.toDouble()));
+      index++;
     });
 
     return spots;
@@ -152,10 +132,7 @@ class _GraphPageState extends State<GraphPage> {
   List<String> _getXAxisLabels() {
     List<String> labels = [];
     _classFrequency.forEach((className, count) {
-      // Only add unique labels
-      if (!labels.contains(className)) {
-        labels.add(className);
-      }
+      labels.add(className);
     });
     return labels;
   }
@@ -164,8 +141,27 @@ class _GraphPageState extends State<GraphPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Prediction Frequency Graph'),
-        backgroundColor: Colors.green,
+        title: Text(
+          'Prediction Frequency Graph',
+          style: GoogleFonts.robotoSlab(
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                const Color.fromARGB(255, 206, 17, 17),
+                const Color.fromARGB(255, 230, 97, 9),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
         foregroundColor: Colors.white,
         actions: [IconButton(icon: Icon(Icons.refresh), onPressed: _fetchData)],
       ),
@@ -180,7 +176,10 @@ class _GraphPageState extends State<GraphPage> {
                   SizedBox(height: 16),
                   Text(
                     'No prediction data available',
-                    style: TextStyle(fontSize: 18, color: Colors.grey),
+                    style: GoogleFonts.robotoSlab(
+                      fontSize: 18,
+                      color: Colors.grey,
+                    ),
                   ),
                   SizedBox(height: 16),
                   ElevatedButton(
@@ -199,9 +198,24 @@ class _GraphPageState extends State<GraphPage> {
       return Center(
         child: Text(
           'No data to display',
-          style: TextStyle(fontSize: 18, color: Colors.grey),
+          style: GoogleFonts.robotoSlab(fontSize: 18),
         ),
       );
+    }
+
+    List<FlSpot> spots = _generateSpots();
+    List<String> xAxisLabels = _getXAxisLabels();
+
+    // Calculate max Y value and determine appropriate interval
+    double maxYValue = _classFrequency.values.fold<double>(
+      0,
+      (max, value) => value > max ? value.toDouble() : max,
+    );
+
+    // Determine y-axis interval based on max value
+    int yInterval = 1;
+    if (maxYValue > 10) {
+      yInterval = (maxYValue / 5).ceil(); // Show approximately 5 labels
     }
 
     return SingleChildScrollView(
@@ -212,18 +226,23 @@ class _GraphPageState extends State<GraphPage> {
           children: [
             Text(
               'Prediction Frequency by Class',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: GoogleFonts.robotoSlab(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             SizedBox(height: 8),
             Text(
               'Shows how often each chili pepper class was predicted',
-              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+              style: GoogleFonts.robotoSlab(
+                fontSize: 14,
+                color: Colors.grey[600],
+              ),
             ),
             SizedBox(height: 16),
-            // Increased height for the chart
+            // Line chart
             Container(
-              height:
-                  350, // Adjust this value to make the chart taller or shorter
+              height: 350,
               child: LineChart(
                 LineChartData(
                   gridData: FlGridData(show: true),
@@ -239,21 +258,20 @@ class _GraphPageState extends State<GraphPage> {
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: 70,
+                        interval: 1, // Show all labels
                         getTitlesWidget: (value, meta) {
                           int index = value.toInt();
-                          if (index >= 0 && index < _classFrequency.length) {
-                            String className = _classFrequency.keys.elementAt(
-                              index,
-                            );
+                          if (index >= 0 && index < xAxisLabels.length) {
+                            String className = xAxisLabels[index];
                             // Truncate long names for display
-                            String displayName = className.length > 8
-                                ? className.substring(0, 8) + '..'
+                            String displayName = className.length > 12
+                                ? className.substring(0, 12) + '..'
                                 : className;
                             return Transform.rotate(
                               angle: -math.pi / 4, // Slant the text
                               child: Text(
                                 displayName,
-                                style: TextStyle(
+                                style: GoogleFonts.robotoSlab(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -268,11 +286,13 @@ class _GraphPageState extends State<GraphPage> {
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        reservedSize: 40,
+                        reservedSize: 35,
+                        interval: yInterval
+                            .toDouble(), // Dynamic interval to prevent overlap
                         getTitlesWidget: (value, meta) {
                           return Text(
                             value.toInt().toString(),
-                            style: TextStyle(fontSize: 12),
+                            style: GoogleFonts.robotoSlab(fontSize: 12),
                           );
                         },
                       ),
@@ -280,31 +300,48 @@ class _GraphPageState extends State<GraphPage> {
                   ),
                   borderData: FlBorderData(show: true),
                   minX: 0,
-                  maxX: _classFrequency.length > 1
-                      ? (_classFrequency.length - 1).toDouble()
-                      : _classFrequency.length > 0
-                      ? 1
-                      : 0,
+                  maxX: (_classFrequency.length - 1).toDouble(),
                   minY: 0,
-                  maxY:
-                      (_classFrequency.values.fold<double>(
-                            0,
-                            (max, value) =>
-                                value > max ? value.toDouble() : max,
-                          ) *
-                          1.2) +
-                      1,
+                  maxY: (maxYValue * 1.2) + 1,
                   lineBarsData: [
                     LineChartBarData(
-                      spots: _generateSpots(),
-                      isCurved: true,
-                      color: Colors.green,
-                      barWidth: 4,
+                      spots: spots,
+                      isCurved:
+                          false, // Make it straight for better readability
+                      color: const Color.fromARGB(255, 240, 72, 6),
+                      barWidth: 1,
                       isStrokeCapRound: true,
-                      dotData: FlDotData(show: true),
+                      dotData: FlDotData(
+                        show: true,
+                        getDotPainter: (spot, percent, barData, index) {
+                          return FlDotCirclePainter(
+                            radius: 2,
+                            color: const Color.fromARGB(255, 255, 1, 1),
+                            strokeWidth: 2,
+                            strokeColor: const Color.fromARGB(255, 250, 79, 0),
+                          );
+                        },
+                      ),
                       belowBarData: BarAreaData(
                         show: true,
-                        color: Colors.green.withOpacity(0.3),
+                        gradient: LinearGradient(
+                          colors: [
+                            const Color.fromARGB(
+                              255,
+                              255,
+                              115,
+                              0,
+                            ).withOpacity(0.9),
+                            const Color.fromARGB(
+                              255,
+                              245,
+                              98,
+                              0,
+                            ).withOpacity(0.0),
+                          ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
                       ),
                     ),
                   ],
@@ -331,7 +368,10 @@ class _GraphPageState extends State<GraphPage> {
         children: [
           Text(
             'Class Frequencies:',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            style: GoogleFonts.robotoSlab(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 8),
           // Organize class names on the left and frequencies on the right
@@ -346,7 +386,7 @@ class _GraphPageState extends State<GraphPage> {
                     // Class name on the left
                     Text(
                       entry.key,
-                      style: TextStyle(
+                      style: GoogleFonts.robotoSlab(
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
@@ -358,12 +398,17 @@ class _GraphPageState extends State<GraphPage> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.green,
+                        color: Color.fromARGB(
+                          255,
+                          2,
+                          190,
+                          80,
+                        ), // Changed from Colors.green to a specific color
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         entry.value.toString(),
-                        style: TextStyle(
+                        style: GoogleFonts.robotoSlab(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
                         ),

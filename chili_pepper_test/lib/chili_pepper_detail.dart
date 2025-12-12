@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'chili_pepper_data.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class ChiliPepperDetailPage extends StatelessWidget {
   final ChiliPepper pepper;
@@ -11,9 +12,29 @@ class ChiliPepperDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(pepper.name),
-        backgroundColor: Colors.green,
+        title: Text(
+          pepper.name,
+          style: GoogleFonts.robotoSlab(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+
         foregroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                const Color.fromARGB(255, 206, 17, 17),
+                const Color.fromARGB(255, 230, 97, 9),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16),
@@ -53,21 +74,27 @@ class ChiliPepperDetailPage extends StatelessWidget {
             // Pepper Name
             Text(
               pepper.name,
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              style: GoogleFonts.robotoSlab(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             SizedBox(height: 16),
 
             // Description Title
             Text(
               'Description',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              style: GoogleFonts.robotoSlab(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             SizedBox(height: 12),
 
             // Description Text
             Text(
               pepper.description,
-              style: TextStyle(fontSize: 16, height: 1.6),
+              style: GoogleFonts.robotoSlab(fontSize: 16, height: 1.6),
             ),
           ],
         ),

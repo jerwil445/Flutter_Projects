@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'chili_pepper_data.dart';
 import 'chili_pepper_detail.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class ChiliPepperClassesPage extends StatelessWidget {
   @override
@@ -9,9 +10,29 @@ class ChiliPepperClassesPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Chili Pepper Classes'),
+        title: Text(
+          'Chili Pepper Classes',
+          style: GoogleFonts.robotoSlab(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
+
+        elevation: 0,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                const Color.fromARGB(255, 206, 17, 17),
+                const Color.fromARGB(255, 230, 97, 9),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
       ),
       body: ListView.builder(
         padding: EdgeInsets.all(16),
@@ -43,7 +64,10 @@ class ChiliPepperClassesPage extends StatelessWidget {
               ),
               title: Text(
                 pepper.name,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: GoogleFonts.robotoSlab(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               trailing: Icon(Icons.arrow_forward_ios),
               onTap: () {
